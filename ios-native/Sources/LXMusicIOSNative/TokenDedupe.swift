@@ -41,7 +41,7 @@ struct TokenDedupe {
 
     /// store 参数保留以兼容既有构造点与单测注入（MusicAppView 默认构造 `TokenDedupe()`）；
     /// T21 起去重只看会话内存集，传入的 store（含其中的持久化已提示记录）不产生任何拦截效果。
-    init(store: any TokenDedupeStore? = nil) { _ = store }
+    init(store: (any TokenDedupeStore)? = nil) { _ = store }
 
     /// 确认框是否应当弹出：只看本会话已提示集（本会话从未提示过即提示）。
     func shouldPrompt(_ fingerprint: String) -> Bool {

@@ -124,17 +124,17 @@ final class MusicDownloadManager {
             let result: Result<Void, Error>
             do {
                 try await download(job.item, job.quality) { [weak self] received, expected in
-                    guard let self, activeID == job.id, activeToken == token,
-                          let i = jobs.firstIndex(where: { $0.id == job.id }), jobs[i].state == .downloading else { return }
+                    guard let self, self.activeID == job.id, self.activeToken == token,
+                          let i = self.jobs.firstIndex(where: { $0.id == job.id }), self.jobs[i].state == .downloading else { return }
                     let received = max(0, received)
                     let expected = max(0, expected)
                     // Publish whole percentages, not every network packet.
                     let bucket = expected > 0 ? Int(min(1, max(0, Double(received) / Double(expected))) * 100) : Int(received / 65_536)
-                    let previous = jobs[i].expected > 0
-                        ? Int(min(1, Double(jobs[i].received) / Double(jobs[i].expected)) * 100) : Int(jobs[i].received / 65_536)
-                    guard bucket != previous || expected != jobs[i].expected else { return }
-                    jobs[i].received = max(0, received)
-                    jobs[i].expected = max(0, expected)
+                    let previous = self.jobs[i].expected > 0
+                        ? Int(min(1, Double(self.jobs[i].received) / Double(self.jobs[i].expected)) * 100) : Int(self.jobs[i].received / 65_536)
+                    guard bucket != previous || expected != self.jobs[i].expected else { return }
+                    self.jobs[i].received = max(0, received)
+                    self.jobs[i].expected = max(0, expected)
                 }
                 result = .success(())
             } catch { result = .failure(error) }

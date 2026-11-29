@@ -104,6 +104,7 @@ private enum MusicLibraryCollection {
 @MainActor
 private struct MusicLibrarySongs: View {
     @ObservedObject var store: MusicLibraryStore
+    @EnvironmentObject private var session: MusicSession
     @EnvironmentObject private var preferences: MusicPreferences
     @Environment(\.sizeCategory) private var size
     @Environment(\.scenePhase) private var scenePhase
@@ -113,6 +114,8 @@ private struct MusicLibrarySongs: View {
     @State private var availableFiles: Set<String>?
     @State private var checkedAudioFiles: [String: URL]?
     @State private var scanRevision = 0
+    @State private var pendingRemoval: CatalogItem?
+    @State private var removalError: String?
     private struct FileScanRequest: Hashable {
         let audioFiles: [String: URL]
         let revision: Int
@@ -151,6 +154,27 @@ private struct MusicLibrarySongs: View {
         .onChange(of: scenePhase) { if $0 == .active { scanRevision += 1 } }
         .navigationTitle(collection.title)
         .miniPlayerInset()
+        .alert("从资料库移除歌曲？", isPresented: Binding(
+            get: { pendingRemoval != nil },
+            set: { if !$0 { pendingRemoval = nil } }
+        ), presenting: pendingRemoval) { item in
+            Button("移除", role: .destructive) { remove(item) }
+            Button("取消", role: .cancel) { focusedSong = item.id }
+        } message: { item in
+            Text("将移除《\(item.title)》的本机音频、封面和歌词。本地导入的歌曲也会从歌单中移除。")
+        }
+        .musicLibraryError($removalError)
+    }
+
+    private func remove(_ item: CatalogItem) {
+        do {
+            guard !session.albums.downloads.isBusy(itemIDs: [item.id]) else {
+                throw MusicScriptError("歌曲正在添加，请完成或取消下载后再移除。")
+            }
+            try store.removeConfirmedSong(item)
+            focusedSong = songs.first?.id
+            SystemAccessibilityAnnouncer().announce("已从资料库移除：\(item.title)")
+        } catch { removalError = error.localizedDescription }
     }
 
     private func isMissing(_ item: CatalogItem, availability: Set<String>?) -> Bool {
@@ -188,9 +212,7 @@ private struct MusicLibrarySongs: View {
         .accessibilityFocused($focusedSong, equals: item.id)
         .musicSongActions(item, library: store, play: {
             play(item, songs.filter { !isMissing($0, availability: availability) })
-        }, didRemove: {
-            focusedSong = songs.first?.id
-        })
+        }, requestRemoval: { pendingRemoval = item })
         return row
     }
 

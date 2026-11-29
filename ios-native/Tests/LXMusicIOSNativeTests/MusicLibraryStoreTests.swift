@@ -150,6 +150,23 @@ final class MusicLibraryStoreTests: XCTestCase {
         XCTAssertEqual(MusicLibraryStore(directory: directory).downloaded, [song])
     }
 
+    func testConfirmedRemovalReloadsIndexAndAllowsRedownload() async throws {
+        let directory = try sandbox()
+        let store = downloads(in: directory)
+        let url = remote.appendingPathComponent("valid")
+        try await store.download(song, from: url)
+        let audio = try XCTUnwrap(store.localURL(for: song))
+        let other = MusicLibraryStore(directory: directory)
+        try other.createPlaylist(named: "Concurrent change", adding: song)
+        try store.removeConfirmedSong(song)
+        XCTAssertFalse(store.contains(song))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: audio.path))
+        XCTAssertEqual(store.playlists.first?.songs, [song])
+        XCTAssertNotNil(store.downloadTitle(for: song, quality: "128k"))
+        try await store.download(song, from: url)
+        XCTAssertNotNil(store.localURL(for: song))
+    }
+
     func testRemovingImportedAudioCleansUnplayablePlaylistReference() async throws {
         let directory = try sandbox()
         let source = directory.appendingPathComponent("source.wav")

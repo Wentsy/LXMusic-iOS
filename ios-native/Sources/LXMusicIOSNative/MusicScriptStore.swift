@@ -59,7 +59,7 @@ import Combine
     private let timeout: UInt64
     private let applePlayback: AppleMusicPlayback
     /// updateAlert 呈现门控（默认读「允许音源提示更新」，可注入覆写供测试）。
-    private let updateAlertEnabled: () -> Bool
+    private let updateAlertEnabled: @MainActor () -> Bool
     /// 每个启用源一个常驻引擎会话（懒启动）；轮换直接复用，删除/停用即停。
     private var engines = [UUID: MusicScriptSession]()
     /// 最近一次解析成功（播放/下载/歌词）使用的源标记——仅内存、不落盘、不外泄；
@@ -84,7 +84,7 @@ import Combine
              throw MusicScriptError("此平台没有原生音源引擎。")
              #endif
          },
-         updateAlertEnabled: @escaping () -> Bool = { MusicPreferences.updateAlertEnabled() }) {
+         updateAlertEnabled: @escaping @MainActor () -> Bool = { MusicPreferences.updateAlertEnabled() }) {
         self.file = file
         self.http = http
         self.timeout = timeout

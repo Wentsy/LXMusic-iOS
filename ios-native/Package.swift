@@ -61,5 +61,6 @@ let package = Package(
             path: "Tests/LXMusicIOSNativeTests",
             resources: [.copy("Fixtures")]
         ),
-    ]
+    ],
+    swiftLanguageModes: [.v5]
 )

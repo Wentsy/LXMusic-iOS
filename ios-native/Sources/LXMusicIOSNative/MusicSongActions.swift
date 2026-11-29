@@ -13,6 +13,7 @@ private struct MusicSongActions: ViewModifier {
     let play: () -> Void
     var removeFromPlaylist: (() -> Void)?
     var didRemove: (() -> Void)?
+    var requestRemoval: (() -> Void)?
     @State private var panel: MusicPanel?
     @State private var confirmRemoval = false
     @State private var failure: String?
@@ -32,14 +33,14 @@ private struct MusicSongActions: ViewModifier {
             .accessibilityAction(named: Text(MusicSongRowAction.addToPlaylist.title)) { panel = .add(item) }
             .accessibilityAction(named: Text(MusicSongRowAction.lyrics.title)) { showLyrics() }
             .modifier(LibraryAction(inLibrary: inLibrary, downloadTitle: downloadTitle,
-                                    add: { session.download(item) }, remove: { confirmRemoval = true }))
+                                    add: { session.download(item) }, remove: beginRemoval))
             .contextMenu {
                 Button(MusicSongRowAction.information.title) { panel = .songInfo(item) }
                 Button("分享歌曲") { share() }
                 Button("添加到歌单") { panel = .add(item) }
                 Button("歌词") { showLyrics() }
                 if inLibrary {
-                    Button("从资料库中移除", role: .destructive) { confirmRemoval = true }
+                    Button("从资料库中移除", role: .destructive, action: beginRemoval)
                 }
                 if let downloadTitle { Button(downloadTitle) { session.download(item) } }
                 if let removeFromPlaylist {
@@ -85,6 +86,11 @@ private struct MusicSongActions: ViewModifier {
         panel = .player(showLyrics: true)
     }
 
+    private func beginRemoval() {
+        if let requestRemoval { requestRemoval() }
+        else { confirmRemoval = true }
+    }
+
     private func remove() {
         do {
             guard !session.albums.downloads.isBusy(itemIDs: [item.id]) else {
@@ -118,9 +124,10 @@ private struct LibraryAction: ViewModifier {
 extension View {
     func musicSongActions(_ item: CatalogItem, library: MusicLibraryStore,
                           play: @escaping () -> Void, removeFromPlaylist: (() -> Void)? = nil,
-                          didRemove: (() -> Void)? = nil) -> some View {
+                          didRemove: (() -> Void)? = nil, requestRemoval: (() -> Void)? = nil) -> some View {
         modifier(MusicSongActions(library: library, item: item, play: play,
-                                  removeFromPlaylist: removeFromPlaylist, didRemove: didRemove))
+                                   removeFromPlaylist: removeFromPlaylist, didRemove: didRemove,
+                                   requestRemoval: requestRemoval))
     }
 }
 #endif

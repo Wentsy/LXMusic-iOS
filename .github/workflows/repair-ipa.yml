@@ -1,0 +1,53 @@
+name: Build library removal test IPA
+on:
+  push:
+    branches: [fix/library-removal-alert]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 25
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Build iPhone app
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          sdk="$(xcrun --sdk iphoneos --show-sdk-version)"
+          test "${sdk%%.*}" -ge 26
+          brew install xtool-org/tap/xtool
+          rustup toolchain install 1.85.1 --profile minimal
+          rustup target add --toolchain 1.85.1 aarch64-apple-ios
+          bash tools/build-temari.sh ios
+          (cd ios-native && xtool dev build -c release)
+      - name: Verify and package
+        run: |
+          set -euo pipefail
+          app=ios-native/xtool/LXMusicIOSNative.app
+          exe="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")"
+          test "$(xcrun lipo -archs "$app/$exe")" = arm64
+          xcrun vtool -show-build "$app/$exe"
+          mkdir -p "$RUNNER_TEMP/package/Payload"
+          bundle="$RUNNER_TEMP/package/Payload/LXMusicIOSNative.app"
+          ditto --norsrc "$app" "$bundle"
+          notices="$bundle/OpenSourceNotices"
+          mkdir "$notices"
+          cp LICENSE NOTICE THIRD_PARTY_NOTICES.md docs/UPSTREAM-AGREEMENT.md "$notices/"
+          cp -R LICENSES "$notices/"
+          cp ios-native/Native/Temari/LICENSE "$notices/Temari-LICENSE"
+          git diff cd39cabf7d65f85bcbc08a5771934cddf127de7c HEAD -- ios-native > "$notices/BuildCompatibility.patch"
+          printf 'Upstream: 3502408704/LXMusic-iOS@cd39cabf7d65f85bcbc08a5771934cddf127de7c\nBuild: %s\nChanges: Swift compatibility and confirmed library removal against the latest index.\n' "$GITHUB_SHA" > "$notices/BuildSource.txt"
+          ditto -c -k --norsrc --keepParent "$RUNNER_TEMP/package/Payload" "$RUNNER_TEMP/LXMusic-unsigned.ipa"
+          unzip -tq "$RUNNER_TEMP/LXMusic-unsigned.ipa"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LXMusic-unsigned
+          path: ${{ runner.temp }}/LXMusic-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 1

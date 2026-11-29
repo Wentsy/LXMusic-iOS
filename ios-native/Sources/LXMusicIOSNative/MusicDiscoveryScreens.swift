@@ -644,7 +644,7 @@ struct MusicResultRow: View {
                     .accessibilityLabel([item.title, item.subtitle, preferences.showAlbum ? item.album : "",
                                          preferences.showDuration ? item.fields["interval"] ?? "" : ""].filter { !$0.isEmpty }.joined(separator: "，"))
                     .accessibilityHint("播放歌曲")
-                    .musicSongActions(item, library: session.library) { session.play(item, in: siblings) }
+                     .musicSongActions(item, library: session.library, play: { session.play(item, in: siblings) })
             }
             .accessibilityElement(children: .contain)
         } else {

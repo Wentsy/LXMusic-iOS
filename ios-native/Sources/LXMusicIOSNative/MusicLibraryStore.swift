@@ -419,6 +419,15 @@ final class MusicLibraryStore {
         try removeMedia(itemIDs: [item.id])
     }
 
+    /// Use the latest on-disk index for an explicitly confirmed removal. Never
+    /// write over an unreadable index or a subsequent concurrent change.
+    func removeConfirmedSong(_ item: CatalogItem) throws {
+        reload()
+        try requireWritable()
+        guard contains(item) else { return }
+        try removeSong(item)
+    }
+
     func removeAlbum(id: String) throws {
         guard let record = albumRecord(id: id) else { throw MusicLibraryError.missingAlbum }
         try removeMedia(itemIDs: Set(record.tracks.map(\.id)), albumID: id)
