@@ -115,7 +115,7 @@ private struct MusicLibrarySongs: View {
     @State private var checkedAudioFiles: [String: URL]?
     @State private var scanRevision = 0
     @State private var pendingRemoval: CatalogItem?
-    @State private var removalError: String?
+    @State private var removalResult: String?
     private struct FileScanRequest: Hashable {
         let audioFiles: [String: URL]
         let revision: Int
@@ -154,27 +154,43 @@ private struct MusicLibrarySongs: View {
         .onChange(of: scenePhase) { if $0 == .active { scanRevision += 1 } }
         .navigationTitle(collection.title)
         .miniPlayerInset()
-        .alert("从资料库移除歌曲？", isPresented: Binding(
-            get: { pendingRemoval != nil },
-            set: { if !$0 { pendingRemoval = nil } }
-        ), presenting: pendingRemoval) { item in
-            Button("移除", role: .destructive) { remove(item) }
-            Button("取消", role: .cancel) { focusedSong = item.id }
-        } message: { item in
-            Text("将移除《\(item.title)》的本机音频、封面和歌词。本地导入的歌曲也会从歌单中移除。")
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if let item = pendingRemoval {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("将移除《\(item.title)》的本机音频、封面和歌词。本地导入的歌曲也会从歌单中移除。")
+                    Button("确认移除《\(item.title)》", role: .destructive) { remove(item) }
+                        .accessibilityFocused($focusedSong, equals: "library-removal-confirm")
+                    Button("取消") {
+                        pendingRemoval = nil
+                        focusedSong = item.id
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding().background(.regularMaterial)
+                .id(item.id)
+                .onAppear { focusedSong = "library-removal-confirm" }
+            } else if let removalResult {
+                Text(removalResult)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding().background(.regularMaterial)
+                    .accessibilityFocused($focusedSong, equals: "library-removal-result")
+                    .onAppear { focusedSong = "library-removal-result" }
+            }
         }
-        .musicLibraryError($removalError)
     }
 
     private func remove(_ item: CatalogItem) {
+        pendingRemoval = nil
+        let result: String
         do {
             guard !session.albums.downloads.isBusy(itemIDs: [item.id]) else {
                 throw MusicScriptError("歌曲正在添加，请完成或取消下载后再移除。")
             }
             try store.removeConfirmedSong(item)
-            focusedSong = songs.first?.id
-            SystemAccessibilityAnnouncer().announce("已从资料库移除：\(item.title)")
-        } catch { removalError = error.localizedDescription }
+            result = "已从资料库移除：\(item.title)"
+        } catch { result = "移除失败：\(error.localizedDescription)" }
+        removalResult = result
+        SystemAccessibilityAnnouncer().announce(result)
     }
 
     private func isMissing(_ item: CatalogItem, availability: Set<String>?) -> Bool {
@@ -212,7 +228,10 @@ private struct MusicLibrarySongs: View {
         .accessibilityFocused($focusedSong, equals: item.id)
         .musicSongActions(item, library: store, play: {
             play(item, songs.filter { !isMissing($0, availability: availability) })
-        }, requestRemoval: { pendingRemoval = item })
+        }, requestRemoval: {
+            removalResult = nil
+            pendingRemoval = item
+        })
         return row
     }
 
