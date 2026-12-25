@@ -1,5 +1,5 @@
 /**
-* @name MusicFree转落雪
+* @name MusicFree转落雪 v3.1
 * @description 六平台 kw/tx/kg/wy/mg/qs：公開解析接口多線備援，含汽水(qs)與跨平台同名兜底
 * @author 木木（依公開音源專案揭露的接口重新實作，見說明.md 出處）
 * @version 3.1.1
