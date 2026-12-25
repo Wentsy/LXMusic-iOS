@@ -56,3 +56,8 @@ v3 的 bili 邏輯完整，值得在薯条星球實機試一次；不要預期�
   （docs.chcat1320.top 哔哩哔哩 Web API 文档，資料源自 bilibili-api-python）。
 - injahow/bilibili-parse（MIT）：公開 demo 接口 api.injahow.cn/bparse。
 - 其餘六平台線路出處同 v2 說明.md。
+
+## 2026-12-25 更新 v3.1.0
+- 移除 bilibili 平台宣告：薯条星球收不到 B 站連結，實機驗證行不通，B 站改走 MusicFree 插件。
+- 新增 `bilibili-musicfree.plugin.js`（MusicFree B 站插件 1.1.16），在薯条星球「音樂 → 更多 → 音源管理」用網址或文件匯入：
+  https://raw.githubusercontent.com/Wentsy/LXMusic-iOS/main/lx-source/bilibili-musicfree.plugin.js
