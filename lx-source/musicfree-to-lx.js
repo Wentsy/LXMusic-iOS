@@ -2,7 +2,7 @@
 * @name MusicFree转落雪
 * @description 六平台 kw/tx/kg/wy/mg/qs：公開解析接口多線備援，含汽水(qs)與跨平台同名兜底
 * @author 木木（依公開音源專案揭露的接口重新實作，見說明.md 出處）
-* @version 3.2.0
+* @version 3.2.1
 */
 
 const { EVENT_NAMES, request, on, send} = globalThis.lx
