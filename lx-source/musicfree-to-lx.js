@@ -2,7 +2,8 @@
 * @name MusicFree转落雪
 * @description 六平台 kw/tx/kg/wy/mg/qs：公開解析接口多線備援，含汽水(qs)與跨平台同名兜底
 * @author 木木（依公開音源專案揭露的接口重新實作，見說明.md 出處）
-* @version 3.2.1
+* @version 3.2.2
+* @homepage https://github.com/Wentsy/LXMusic-iOS
 */
 
 const { EVENT_NAMES, request, on, send} = globalThis.lx
@@ -282,3 +283,20 @@ mg: { name: '咪咕', type: 'music', actions: ['musicUrl'], qualitys: ['128k', '
 qs: { name: '汽水', type: 'music', actions: ['musicUrl'], qualitys: ['128k', '320k', 'flac']},
 },
 })
+
+// 自我更新檢查：抓倉庫最新版比對版本號，有新版就發 updateAlert 提示
+;(function checkUpdate() {
+try {
+const CURRENT = '3.2.2'
+const UPDATE_URL = 'https://raw.githubusercontent.com/Wentsy/LXMusic-iOS/main/lx-source/musicfree-to-lx.js'
+httpGet(UPDATE_URL, {}, 9000).then(resp => {
+const text = typeof resp.body === 'string' ? resp.body : ''
+const m = text.match(/@version\s+([0-9]+(?:\.[0-9]+)*)/)
+if (!m) return
+const cmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d } return 0 }
+if (cmp(m[1], CURRENT) > 0) {
+send(EVENT_NAMES.updateAlert, { log: 'MusicFree转落雪 有新版本 ' + m[1] + '（目前 ' + CURRENT + '），請更新音源。', updateUrl: UPDATE_URL })
+}
+}).catch(() => {})
+} catch (e) {}
+})()
