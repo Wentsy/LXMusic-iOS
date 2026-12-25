@@ -2,7 +2,7 @@
 * @name MusicFree转落雪
 * @description 六平台 kw/tx/kg/wy/mg/qs：公開解析接口多線備援，含汽水(qs)與跨平台同名兜底
 * @author 木木（依公開音源專案揭露的接口重新實作，見說明.md 出處）
-* @version 3.2.2
+* @version 3.2.3
 * @homepage https://github.com/Wentsy/LXMusic-iOS
 */
 
@@ -287,7 +287,7 @@ qs: { name: '汽水', type: 'music', actions: ['musicUrl'], qualitys: ['128k', '
 // 自我更新檢查：抓倉庫最新版比對版本號，有新版就發 updateAlert 提示
 ;(function checkUpdate() {
 try {
-const CURRENT = '3.2.2'
+const CURRENT = '3.2.3'
 const UPDATE_URL = 'https://raw.githubusercontent.com/Wentsy/LXMusic-iOS/main/lx-source/musicfree-to-lx.js'
 httpGet(UPDATE_URL, {}, 9000).then(resp => {
 const text = typeof resp.body === 'string' ? resp.body : ''
