@@ -62,3 +62,8 @@ v3 的 bili 邏輯完整，值得在薯条星球實機試一次；不要預期�
 - B 站與 YouTube Music 走 MusicFree 插件，用原作者 hebijunge 的連結匯入並定期更新（本倉庫只維護自製落雪音源）：
   - B站：https://fastly.jsdelivr.net/gh/hebijunge/musicfree-plugins@master/plugins/bilibili-source.plugin.js
   - YouTube Music：https://fastly.jsdelivr.net/gh/hebijunge/musicfree-plugins@master/plugins/ytmusic-source.plugin.js
+
+## bilibili MusicFree 插件（412 修復版）
+- `bilibili-412fix.plugin.js`：基於 hebijunge B 站插件 1.1.16 的 412 風控修復版（克勞德修復，2026-12-25 雲端實測搜尋+取流均通）。
+- 匯入連結（srcUrl 已指向此連結，可在線更新）：
+  https://raw.githubusercontent.com/Wentsy/LXMusic-iOS/main/lx-source/bilibili-412fix.plugin.js
